@@ -55,3 +55,8 @@ Cloudflare currently documents Workers Free quotas of 100,000 Analytics Engine d
 - PostHog Android SDK (optional alternative if hosted product analytics is later preferred): https://github.com/PostHog/posthog-android
 
 PostHog is not added as a dependency here. The current design uses the existing Cloudflare Worker stack to avoid another vendor SDK and avoid collecting message content.
+
+
+## Abuse protection gate
+
+The ingestion route is public and has no app-embedded shared secret (a secret embedded in an APK would not be secret). The strict event allowlist protects data minimization, but it does not prevent a third party from inflating counts or consuming the dataset quota. Before deploying or enabling Android event calls, configure an appropriate Cloudflare-side rate limit for `/api/analytics/event` and monitor the dataset quota. Do not put Cloudflare API tokens or Worker secrets in the Android app.
