@@ -22,5 +22,11 @@
       "database_id": "0d10dfb6-34b9-4ff1-83de-105f688eaa99"
     }
   ],
+  "analytics_engine_datasets": [
+    {
+      "binding": "ANALYTICS",
+      "dataset": "jarvis_product_events"
+    }
+  ],
   "upload_source_maps": true
 }

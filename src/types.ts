@@ -6,6 +6,8 @@
 export interface Env {
 	/** Secret used only by the authenticated OMA adapter endpoint. */
 	JARVIS_OMA_TOKEN?: string;
+	/** Privacy-filtered, opt-in product analytics dataset. */
+	ANALYTICS: AnalyticsEngineDataset;
 	/**
 	 * Binding for the Workers AI API.
 	 */
