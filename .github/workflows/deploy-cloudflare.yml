@@ -37,12 +37,84 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          JARVIS_OMA_TOKEN: ${{ secrets.JARVIS_OMA_TOKEN }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing repository secret CLOUDFLARE_API_TOKEN"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing repository secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          test -n "$JARVIS_OMA_TOKEN" || { echo "::error::Missing repository secret JARVIS_OMA_TOKEN"; exit 1; }
+          test "${#JARVIS_OMA_TOKEN}" -ge 24 || { echo "::error::JARVIS_OMA_TOKEN must contain at least 24 characters"; exit 1; }
 
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.jsonc
+
+      - name: Verify live OMA endpoint and authentication
+        env:
+          JARVIS_OMA_TOKEN: ${{ secrets.JARVIS_OMA_TOKEN }}
+          JARVIS_OMA_URL: https://jarvis-ai-brain.dark-phoenix-9840.workers.dev/api/oma/chat
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = process.env.JARVIS_OMA_URL;
+          const token = process.env.JARVIS_OMA_TOKEN;
+          if (!endpoint || !token || token.length < 24) {
+            throw new Error("OMA_SMOKE_CONFIGURATION_INVALID");
+          }
+
+          const requestBody = JSON.stringify({
+            messages: [
+              { role: "user", content: "Reply with the single word READY." }
+            ],
+            maxTokens: 64
+          });
+
+          const unauthorized = await fetch(endpoint, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: requestBody,
+            redirect: "error",
+            signal: AbortSignal.timeout(30000)
+          });
+          if (unauthorized.status !== 401) {
+            throw new Error("OMA_SMOKE_UNAUTHORIZED_GATE_FAILED:" + unauthorized.status);
+          }
+
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: "Bearer " + token
+            },
+            body: requestBody,
+            redirect: "error",
+            signal: AbortSignal.timeout(60000)
+          });
+          if (!response.ok) {
+            throw new Error("OMA_SMOKE_AUTHENTICATED_REQUEST_FAILED:" + response.status);
+          }
+
+          const data = await response.json();
+          if (!data || typeof data.id !== "string" ||
+              data.model !== "@cf/qwen/qwen3.8-27b" ||
+              data.stop_reason !== "end_turn" ||
+              !Array.isArray(data.content) ||
+              data.content.length < 1 ||
+              !data.content.every(block =>
+                block && block.type === "text" &&
+                typeof block.text === "string" && block.text.trim().length > 0
+              ) ||
+              !data.usage ||
+              !Number.isFinite(data.usage.input_tokens) ||
+              !Number.isFinite(data.usage.output_tokens)) {
+            throw new Error("OMA_SMOKE_RESPONSE_CONTRACT_INVALID");
+          }
+
+          console.log("OMA live smoke passed:", JSON.stringify({
+            authenticated: true,
+            unauthorizedRejected: true,
+            model: data.model,
+            stopReason: data.stop_reason,
+            contentBlocks: data.content.length
+          }));
+          NODE
