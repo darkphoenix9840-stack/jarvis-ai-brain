@@ -2,6 +2,8 @@
 
 This feature adds a separate authenticated model-adapter endpoint to the existing JARVIS AI Brain Worker. It does not replace or change `/api/mobile-chat`, `/api/chat`, `/api/memory`, the D1 schema, or the existing memory-context fix.
 
+**Current status:** The tool-calling Worker endpoint and matching JARVIS-OS client adapter are now merged to their respective default branches. The historical implementation notes below remain useful, but the final “separate client adapter” note has been superseded. See [OMA tool-calling status and deployment handoff](OMA-TOOL-CALLING-STATUS.md) for current source-integration, safe-tool, deployment, and live-verification status.
+
 ## Endpoint
 
 `POST /api/oma/chat`
@@ -90,5 +92,5 @@ The endpoint returns `503` until the secret is configured and `401` for an inval
 - Start with read-only Wonk code-index tools. Do not expose shell, arbitrary file writes, GitHub writes, patch application, secrets, or deployment as model tools.
 - Does not read or write D1 memory.
 - Existing mobile chat, browser chat, memory endpoints, and D1 data are not modified.
-- This branch prepares source code only; it does not deploy the Worker, create Cloudflare secrets, or change the default branch.
-- The local OMA worker adapter must be updated separately to send tool schemas and relay `tool_use` / `tool_result` blocks. Until that client-side change is made, existing text-only OMA calls continue to work and no local tools are invoked.
+- Source-code merges do not deploy the Worker or create Cloudflare secrets. Deployment and the live authenticated tool-call round-trip must be verified separately.
+- The matching JARVIS-OS local adapter is now merged; the historical “must be updated separately” statement is no longer current. See the status addendum linked above.
