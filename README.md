@@ -18,7 +18,7 @@ This template demonstrates how to build an AI-powered chat interface using Cloud
 ## Features
 
 - 💬 Simple and responsive chat interface
-- ⚡ Server-Sent Events (SSE) for streaming responses
+- ⚡ Server-Sent Events (SSE) for real-time streaming
 - 🧠 Powered by Cloudflare Workers AI LLMs
 - 🛠️ Built with TypeScript and Cloudflare Workers
 - 📱 Mobile-friendly design
@@ -152,9 +152,10 @@ The UI styling is contained in the `<style>` section of `public/index.html`. You
 - [Cloudflare Workers AI Documentation](https://developers.cloudflare.com/workers-ai/)
 - [Workers AI Models](https://developers.cloudflare.com/workers-ai/models/)
 
-
 ## OMA five-agent integration
 
-A separate authenticated `POST /api/oma/chat` endpoint is available for the external Open Multi-Agent client. It uses the existing Workers AI binding and does not alter mobile chat, browser chat, or D1 memory. Configure the Cloudflare secret `JARVIS_OMA_TOKEN` (minimum 24 characters) and use the same value as a local bearer token in the OMA client. Keep both values private; never commit `.dev.vars`. See [docs/OMA-INTEGRATION.md](docs/OMA-INTEGRATION.md) for request limits and safety boundaries.
+A separate authenticated `POST /api/oma/chat` endpoint is available for the external Open Multi-Agent client. It uses the existing Workers AI binding and does not alter mobile chat, browser chat, or D1 memory. Configure the Cloudflare secret `JARVIS_OMA_TOKEN` (minimum 24 characters) and use the same value as a local bearer token in the OMA client. Keep both values private; never commit `.dev.vars`.
 
-The endpoint is text-only and does not grant agents access to D1 memory, shell commands, files, GitHub writes, patch application, or deployment. This PR does not deploy the Worker or create secrets.
+The endpoint supports bounded text and tool-calling conversations. The Worker returns OMA-compatible `tool_use` requests and accepts matching `tool_result` history, but **never executes tools**. The matching JARVIS-OS local adapter is merged and forwards only the role-scoped tool schemas supplied by local OMA. The initial tool surface is limited to pre-registered read-only Wonk code-index tools; no shell, arbitrary file writes, GitHub writes, patch application, secrets, or deployment tools are exposed.
+
+The bridge does not support streaming, images, or reasoning blocks. Source-code merges do **not** deploy the Worker or configure Cloudflare secrets. Cloudflare deployment, secret verification, and a live authenticated Termux tool-call round-trip must be checked separately. See [OMA integration](docs/OMA-INTEGRATION.md) and [current tool-calling status and deployment handoff](docs/OMA-TOOL-CALLING-STATUS.md).
