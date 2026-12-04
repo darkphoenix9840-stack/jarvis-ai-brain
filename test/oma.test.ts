@@ -142,6 +142,7 @@ describe("OMA endpoint", () => {
     });
     const response = await handleOmaChatRequest(request(validBody), { JARVIS_OMA_TOKEN: token, AI: { run } } as never);
     expect(response.status).toBe(200);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
     const data = await response.json() as {
       id: string; model: string; content: Array<{ type: string; text?: string }>;
       stop_reason: string; usage: { input_tokens: number; output_tokens: number };
