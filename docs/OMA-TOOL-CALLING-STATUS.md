@@ -16,7 +16,7 @@ The intended initial tool surface is limited to pre-registered read-only Wonk co
 
 ## Deployment and verification status
 
-<badge>Production deployment verified</badge>
+**Production deployment verified.**
 
 The AI Brain Worker deployment workflow completed successfully on 2026-12-05 in GitHub Actions run [47495666748](https://github.com/darkphoenix9840-stack/jarvis-ai-brain/actions/runs/47495666748), commit `814661df1a38360b4d0af2b133b3360f0727761b`.
 
