@@ -19,7 +19,7 @@ export interface Env {
 	/**
 	 * Binding for JARVIS D1 memory database.
 	 */
-	DB: D1Database;
+	DB?: D1Database;
 }
 
 /**
