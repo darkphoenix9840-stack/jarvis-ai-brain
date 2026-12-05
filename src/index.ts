@@ -271,6 +271,10 @@ async function handleMemoryRequest(
   request: Request,
   env: Env,
 ): Promise<Response> {
+  if (!env.DB) {
+    return json({ error: "Memory service is not configured for this Preview." }, 503);
+  }
+
   try {
     const body = await request.json() as {
       action?: unknown;
@@ -406,7 +410,7 @@ async function handleMobileChatRequest(
       : [];
 
     let memoryContext = "";
-    if (isValidDeviceId(body.deviceId)) {
+    if (env.DB && isValidDeviceId(body.deviceId)) {
       try {
         const settings = await env.DB.prepare(
           "SELECT enabled FROM memory_settings WHERE device_id = ?"
