@@ -23,5 +23,7 @@
     }
   ],
   "upload_source_maps": true,
-  "previews": {}
+  "previews": {
+    "ai": { "binding": "AI" }
+  }
 }
