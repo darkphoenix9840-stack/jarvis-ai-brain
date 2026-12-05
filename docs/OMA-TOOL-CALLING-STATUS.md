@@ -1,6 +1,6 @@
 # OMA tool-calling status and deployment handoff
 
-> This addendum supersedes the older text-only / separate-client-adapter statements in this repository's OMA documentation. It records the state after the OMA tool-calling Worker endpoint and the matching JARVIS-OS local adapter were merged.
+> This addendum records the current source, deployment, and verification boundaries for the JARVIS OMA adapter.
 
 ## Source-code integration
 
@@ -16,15 +16,28 @@ The intended initial tool surface is limited to pre-registered read-only Wonk co
 
 ## Deployment and verification status
 
-Merging source code does **not** deploy the Cloudflare Worker or configure its secrets. Deployment must be performed by an account-authorized operator through the reviewed Cloudflare workflow/dashboard or Wrangler after checking the target account, Worker name, configuration, quotas, and billing.
+**Production deployment verified.**
 
-Required deployment configuration:
-- Cloudflare Worker secret: `JARVIS_OMA_TOKEN` (random value, at least 24 characters).
-- Local OMA environment: `JARVIS_OMA_API_URL` pointing to the deployed AI Brain Worker and `JARVIS_OMA_TOKEN` containing the same secret.
-- Keep `JARVIS_OMA_TOKEN` separate from `JARVIS_DEVICE_TOKEN`. Never commit, paste, or log either secret.
+The AI Brain Worker deployment workflow completed successfully on 2026-12-05 in GitHub Actions run [47495666748](https://github.com/darkphoenix9840-stack/jarvis-ai-brain/actions/runs/47495666748), commit `814661df1a38360b4d0af2b133b3360f0727761b`.
 
-After deployment, run the repository's authenticated OMA smoke test from the configured local environment. Verify both a text-only response and a controlled read-only tool round-trip. Confirm the Worker returns a valid `stop_reason`, that a selected tool is executed only by the local OMA client, and that the resulting `tool_result` is accepted on the next request. Do not treat a successful health check or a source-code CI pass as proof of tool-calling deployment.
+The run completed all of these steps successfully:
+- TypeScript and Wrangler dry-run validation.
+- Automated test suite.
+- Validation that Cloudflare deployment credentials and the OMA token secret were configured.
+- Worker deployment.
+- Provisioning the `JARVIS_OMA_TOKEN` Worker secret.
+- Live OMA endpoint smoke test: unauthenticated request rejected with HTTP 401 and authenticated text request returned a response matching the expected contract.
 
-## Current completion boundary
+The secret value is intentionally not recorded here. Keep `JARVIS_OMA_TOKEN` separate from `JARVIS_DEVICE_TOKEN`; never commit, paste, or log either secret.
 
-The source changes are merged, and the JARVIS-OS post-merge autopilot and dependency-validation workflows completed successfully. Cloudflare deployment, Cloudflare secret verification, and a live Termux tool-call round-trip are separate external/device checks and are not certified by this source-code merge.
+## Remaining verification boundary
+
+The successful deployment workflow verifies the live authenticated text endpoint and its unauthorized-access gate. It does **not** perform a live tool-call round-trip.
+
+Before describing OMA tool execution as production-verified, run a controlled read-only tool round-trip from the configured local OMA client and verify that:
+1. The Worker returns a valid `tool_use` block for a pre-registered read-only tool.
+2. Only the local OMA client validates and executes that tool.
+3. The local client sends the matching `tool_result` on the next request.
+4. The Worker accepts the tool history and returns a valid final response.
+
+The JARVIS-OS local adapter's live Termux round-trip is also not certified by the Worker deployment workflow. A successful deployment, text smoke test, or source-code CI pass must not be represented as proof of local tool execution.
