@@ -50,6 +50,15 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.jsonc
 
+      - name: Configure OMA authentication secret on Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          JARVIS_OMA_TOKEN: ${{ secrets.JARVIS_OMA_TOKEN }}
+        run: |
+          set +x
+          printf '%s' "$JARVIS_OMA_TOKEN" | npx wrangler secret put JARVIS_OMA_TOKEN --config wrangler.jsonc
+
       - name: Verify live OMA endpoint and authentication
         env:
           JARVIS_OMA_TOKEN: ${{ secrets.JARVIS_OMA_TOKEN }}
