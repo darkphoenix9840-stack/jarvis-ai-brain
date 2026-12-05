@@ -271,7 +271,8 @@ async function handleMemoryRequest(
   request: Request,
   env: Env,
 ): Promise<Response> {
-  if (!env.DB) {
+  const db = env.DB;
+  if (!db) {
     return json({ error: "Memory service is not configured for this Preview." }, 503);
   }
 
@@ -294,7 +295,7 @@ async function handleMemoryRequest(
     const action = typeof body.action === "string" ? body.action : "";
 
     if (action === "get_settings") {
-      const row = await env.DB.prepare(
+      const row = await db.prepare(
         "SELECT enabled FROM memory_settings WHERE device_id = ?"
       ).bind(deviceId).first<{ enabled: number }>();
       return json({ enabled: row?.enabled === 1 });
@@ -304,7 +305,7 @@ async function handleMemoryRequest(
       if (typeof body.enabled !== "boolean") {
         return json({ error: "enabled must be true or false." }, 400);
       }
-      await env.DB.prepare(
+      await db.prepare(
         "INSERT INTO memory_settings (device_id, enabled) VALUES (?, ?) " +
         "ON CONFLICT(device_id) DO UPDATE SET enabled = excluded.enabled, " +
         "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
@@ -313,7 +314,7 @@ async function handleMemoryRequest(
     }
 
     if (action === "list") {
-      const result = await env.DB.prepare(
+      const result = await db.prepare(
         "SELECT id, memory_key AS key, memory_value AS value, category, created_at, updated_at " +
         "FROM user_memories WHERE device_id = ? ORDER BY updated_at DESC LIMIT 100"
       ).bind(deviceId).all();
@@ -329,7 +330,7 @@ async function handleMemoryRequest(
         return json({ error: "A valid memory key and value (max 500 characters) are required." }, 400);
       }
 
-      const settings = await env.DB.prepare(
+      const settings = await db.prepare(
         "SELECT enabled FROM memory_settings WHERE device_id = ?"
       ).bind(deviceId).first<{ enabled: number }>();
 
@@ -342,7 +343,7 @@ async function handleMemoryRequest(
           ? body.category
           : "general";
 
-      await env.DB.prepare(
+      await db.prepare(
         "INSERT INTO user_memories (device_id, memory_key, memory_value, category, source) " +
         "VALUES (?, ?, ?, ?, 'user_approved') " +
         "ON CONFLICT(device_id, memory_key) DO UPDATE SET " +
@@ -357,14 +358,14 @@ async function handleMemoryRequest(
       if (typeof body.id !== "number" || !Number.isInteger(body.id) || body.id < 1) {
         return json({ error: "A valid memory ID is required." }, 400);
       }
-      const result = await env.DB.prepare(
+      const result = await db.prepare(
         "DELETE FROM user_memories WHERE id = ? AND device_id = ?"
       ).bind(body.id, deviceId).run();
       return json({ success: true, deleted: (result.meta?.changes ?? 0) > 0 });
     }
 
     if (action === "clear") {
-      await env.DB.prepare(
+      await db.prepare(
         "DELETE FROM user_memories WHERE device_id = ?"
       ).bind(deviceId).run();
       return json({ success: true });
@@ -410,14 +411,15 @@ async function handleMobileChatRequest(
       : [];
 
     let memoryContext = "";
-    if (env.DB && isValidDeviceId(body.deviceId)) {
+    const db = env.DB;
+    if (db && isValidDeviceId(body.deviceId)) {
       try {
-        const settings = await env.DB.prepare(
+        const settings = await db.prepare(
           "SELECT enabled FROM memory_settings WHERE device_id = ?"
         ).bind(body.deviceId).first<{ enabled: number }>();
 
         if (settings?.enabled === 1) {
-          const saved = await env.DB.prepare(
+          const saved = await db.prepare(
             "SELECT memory_key, memory_value, category FROM user_memories " +
             "WHERE device_id = ? ORDER BY updated_at DESC LIMIT 20"
           ).bind(body.deviceId).all<{
