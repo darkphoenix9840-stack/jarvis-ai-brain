@@ -2,7 +2,9 @@
 
 ## Current implementation
 
-The Worker exposes `POST /api/analytics/event` and writes allowlisted events to the Cloudflare Workers Analytics Engine dataset `jarvis_product_events`.
+The Worker exposes `POST /api/analytics/event` and writes allowlisted events to the Cloudflare Workers Analytics Engine dataset `worker_analytics` through the Worker binding `ANALYTICS`.
+
+The dataset was created using Cloudflare's free-only **Create Blank Dataset** flow. No paid plan, billing, or payment was enabled. The Worker config in `wrangler.jsonc` binds the dataset as `ANALYTICS`.
 
 The ingestion contract intentionally accepts only:
 - an allowlisted event name;
@@ -14,7 +16,7 @@ It does **not** store chat text, prompts, audio, images, email addresses, accoun
 
 ## Consent requirement
 
-The Android client must send events only after the user explicitly enables product analytics in Settings. Keep analytics disabled by default, provide a clear opt-out, and do not send events before consent. This Worker endpoint is ready for that client integration; this commit does not yet add Android-side event calls or a Settings toggle.
+The Android client must send events only after the user explicitly enables product analytics in Settings. Keep analytics disabled by default, provide a clear opt-out, and do not send events before consent. The Worker endpoint is deployed independently of the Android event sender; Android-side event calls and a Settings toggle must be completed and verified before collecting production app events.
 
 ## Query examples
 
@@ -22,7 +24,7 @@ Use the Cloudflare Analytics Engine SQL API or the Cloudflare dashboard. Example
 
 ```sql
 SELECT blob1 AS event_name, SUM(_sample_interval * double1) AS events
-FROM jarvis_product_events
+FROM worker_analytics
 WHERE timestamp >= NOW() - INTERVAL '7' DAY
 GROUP BY event_name
 ORDER BY events DESC
@@ -37,9 +39,9 @@ SELECT
   blob1 AS event_name,
   blob2 AS app_version,
   SUM(_sample_interval * double1) AS events
-FROM jarvis_product_events
+FROM worker_analytics
 WHERE timestamp >= NOW() - INTERVAL '30' DAY
-GROUP BY day, event_name, app_version
+GROUP BY day, event_name
 ORDER BY day, events DESC
 ```
 
@@ -47,7 +49,7 @@ A Cloudflare API token with Account Analytics Read permission is required for di
 
 ## Free-tier note
 
-Cloudflare currently documents Workers Free quotas of 100,000 Analytics Engine data points written per day and 10,000 read queries per day. Its pricing page says billing is not currently being applied while pricing is announced for the future, so do not treat this as a permanent no-cost guarantee. Keep the event list small, sample noisy events, monitor usage, and do not enable paid billing for this project.
+Cloudflare currently documents Workers Free quotas for Analytics Engine. Pricing terms may change; monitor usage and do not enable paid billing for this project. Keep the event list small and sample noisy events.
 
 ## Open-source references
 
@@ -56,7 +58,6 @@ Cloudflare currently documents Workers Free quotas of 100,000 Analytics Engine d
 
 PostHog is not added as a dependency here. The current design uses the existing Cloudflare Worker stack to avoid another vendor SDK and avoid collecting message content.
 
+## Abuse protection
 
-## Abuse protection gate
-
-The ingestion route is public and has no app-embedded shared secret (a secret embedded in an APK would not be secret). The strict event allowlist protects data minimization, but it does not prevent a third party from inflating counts or consuming the dataset quota. Before deploying or enabling Android event calls, configure an appropriate Cloudflare-side rate limit for `/api/analytics/event` and monitor the dataset quota. Do not put Cloudflare API tokens or Worker secrets in the Android app.
+The ingestion route is public and has no app-embedded shared secret (a secret embedded in an APK would not be secret). The strict event allowlist protects data minimization, and Cloudflare's per-edge rate limit is an abuse deterrent rather than a strict global quota. Monitor dataset usage. Do not put Cloudflare API tokens or Worker secrets in the Android app.
