@@ -325,7 +325,16 @@ export async function handleMemoryRequest(
     return json({ error: "Unknown memory action." }, 400);
   } catch (error) {
     console.error("JARVIS_MEMORY_ERROR:", error);
-    return json({ error: "Memory service is unavailable. Check that the D1 migration has been applied." }, 503);
+    const auth = request.headers.get("authorization") ?? "";
+    const diagnosticAuthorized = Boolean(env.JARVIS_OMA_TOKEN) &&
+      auth === "Bearer " + env.JARVIS_OMA_TOKEN;
+    const detail = error instanceof Error
+      ? (error.name + ": " + error.message).slice(0, 240)
+      : "Unknown database error";
+    return json({
+      error: "Memory service is unavailable. Check that the D1 migration has been applied.",
+      ...(diagnosticAuthorized ? { diagnostic: detail } : {}),
+    }, 503);
   }
 }
 
