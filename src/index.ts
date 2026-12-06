@@ -445,10 +445,7 @@ async function handleMobileChatRequest(
     };
 
     console.log("JARVIS_AI_LATENCY_MS:", Date.now() - aiStartedAt);
-    console.log(
-      "JARVIS_AI_RESULT:",
-      JSON.stringify(result).slice(0, 2000)
-    );
+    // Never write model response content to platform logs; replies may contain private user context.
 
     const content = result.choices?.[0]?.message?.content;
 
@@ -461,10 +458,7 @@ async function handleMobileChatRequest(
     ).trim();
 
     if (!reply) {
-      console.error(
-        "JARVIS_EMPTY_REPLY:",
-        JSON.stringify(result).slice(0, 2000)
-      );
+      console.error("JARVIS_EMPTY_REPLY");
 
       return json({
         error: "AI returned an empty response.",
