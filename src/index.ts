@@ -5,6 +5,7 @@
 
 import { Env, ChatMessage } from "./types";
 import { handleOmaChatRequest } from "./oma";
+import { handleAnalyticsEventRequest } from "./analytics";
 
 const MODEL_ID = "@cf/qwen/qwen3.8-27b";
 
@@ -177,6 +178,10 @@ export default {
 
     if (url.pathname === "/api/oma/chat") {
       return handleOmaChatRequest(request, env);
+    }
+
+    if (url.pathname === "/api/analytics/event") {
+      return handleAnalyticsEventRequest(request, env);
     }
 
     if (url.pathname === "/" || !url.pathname.startsWith("/api/")) {

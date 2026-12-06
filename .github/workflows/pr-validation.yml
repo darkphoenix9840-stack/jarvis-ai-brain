@@ -1,0 +1,34 @@
+name: JARVIS AI Brain PR validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - fix/privacy-analytics-rate-limit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jarvis-ai-brain-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript and Wrangler dry-run validation
+        run: npm run check
+      - name: Run Worker tests
+        run: npm test -- --run
