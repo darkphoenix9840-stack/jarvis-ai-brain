@@ -44,6 +44,12 @@ jobs:
           test -n "$JARVIS_OMA_TOKEN" || { echo "::error::Missing repository secret JARVIS_OMA_TOKEN"; exit 1; }
           test "${#JARVIS_OMA_TOKEN}" -ge 24 || { echo "::error::JARVIS_OMA_TOKEN must contain at least 24 characters"; exit 1; }
 
+      - name: Apply additive D1 memory migration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply jarvis-memory --remote --config wrangler.jsonc
+
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -58,6 +64,61 @@ jobs:
         run: |
           set +x
           printf '%s' "$JARVIS_OMA_TOKEN" | npx wrangler secret put JARVIS_OMA_TOKEN --config wrangler.jsonc
+
+      - name: Verify live D1 memory opt-in, save, list and clear
+        env:
+          JARVIS_MEMORY_URL: https://jarvis-ai-brain.dark-phoenix-9840.workers.dev/api/memory
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = process.env.JARVIS_MEMORY_URL;
+          const deviceId = crypto.randomUUID();
+          async function call(action, extra = {}) {
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ action, deviceId, ...extra }),
+              redirect: "error",
+              signal: AbortSignal.timeout(20000)
+            });
+            const data = await response.json();
+            return { status: response.status, data };
+          }
+
+          const initial = await call("get_settings");
+          if (initial.status !== 200 || initial.data.enabled !== false) {
+            throw new Error("MEMORY_SMOKE_DEFAULT_CONSENT_FAILED");
+          }
+          const savedWhileOff = await call("save", {
+            key: "ci_smoke", value: "must-not-save", category: "ci"
+          });
+          if (savedWhileOff.status !== 403) {
+            throw new Error("MEMORY_SMOKE_OPT_IN_GATE_FAILED");
+          }
+          const enabled = await call("set_enabled", { enabled: true });
+          if (enabled.status !== 200 || enabled.data.enabled !== true) {
+            throw new Error("MEMORY_SMOKE_ENABLE_FAILED");
+          }
+          const saved = await call("save", {
+            key: "ci_smoke", value: "temporary-validation", category: "ci"
+          });
+          if (saved.status !== 200 || saved.data.success !== true) {
+            throw new Error("MEMORY_SMOKE_SAVE_FAILED");
+          }
+          const listed = await call("list");
+          if (listed.status !== 200 || !Array.isArray(listed.data.memories) ||
+              !listed.data.memories.some(row => row.key === "ci_smoke" && row.value === "temporary-validation")) {
+            throw new Error("MEMORY_SMOKE_LIST_FAILED");
+          }
+          const cleared = await call("clear");
+          if (cleared.status !== 200 || cleared.data.success !== true) {
+            throw new Error("MEMORY_SMOKE_CLEAR_FAILED");
+          }
+          const disabled = await call("set_enabled", { enabled: false });
+          if (disabled.status !== 200 || disabled.data.enabled !== false) {
+            throw new Error("MEMORY_SMOKE_DISABLE_FAILED");
+          }
+          console.log("D1 memory live smoke passed: default-off, opt-in gate, save, list, clear and disable.");
+          NODE
 
       - name: Verify live OMA endpoint and authentication
         env:

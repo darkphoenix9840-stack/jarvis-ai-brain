@@ -223,7 +223,7 @@ function isValidDeviceId(value: unknown): value is string {
  * Device-scoped memory controls. Saving requires an explicit client action
  * after user approval; chat requests never write memories automatically.
  */
-async function handleMemoryRequest(
+export async function handleMemoryRequest(
   request: Request,
   env: Env,
 ): Promise<Response> {
