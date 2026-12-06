@@ -60,7 +60,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler d1 execute jarvis-memory --remote --file=migrations/0001_memory.sql --config wrangler.jsonc
-          npx wrangler d1 execute jarvis-memory --remote --command "PRAGMA table_info(memory_settings);" --config wrangler.jsonc
+          npx wrangler d1 execute jarvis-memory --remote --command "PRAGMA table_info(jarvis_memory_settings);" --config wrangler.jsonc
           npx wrangler d1 execute jarvis-memory --remote --command "PRAGMA table_info(user_memories);" --config wrangler.jsonc
 
       - name: Deploy Worker
