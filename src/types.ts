@@ -1,4 +1,3 @@
-
 /**
  * Type definitions for the LLM chat application.
  */
@@ -8,6 +7,8 @@ export interface Env {
 	JARVIS_OMA_TOKEN?: string;
 	/** Privacy-filtered, opt-in product analytics dataset. */
 	ANALYTICS: AnalyticsEngineDataset;
+	/** Approximate per-edge abuse limiter for the public analytics ingestion endpoint. */
+	ANALYTICS_RATE_LIMITER: RateLimit;
 	/**
 	 * Binding for the Workers AI API.
 	 */
