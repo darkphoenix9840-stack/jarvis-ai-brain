@@ -24,7 +24,7 @@
   "analytics_engine_datasets": [
     {
       "binding": "ANALYTICS",
-      "dataset": "jarvis_product_events"
+      "dataset": "worker_analytics"
     }
   ],
   "ratelimits": [
