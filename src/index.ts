@@ -247,7 +247,7 @@ export async function handleMemoryRequest(
 
     if (action === "get_settings") {
       const row = await env.DB.prepare(
-        "SELECT enabled FROM memory_settings WHERE device_id = ?"
+        "SELECT enabled FROM jarvis_memory_settings WHERE device_id = ?"
       ).bind(deviceId).first<{ enabled: number }>();
       return json({ enabled: row?.enabled === 1 });
     }
@@ -257,7 +257,7 @@ export async function handleMemoryRequest(
         return json({ error: "enabled must be true or false." }, 400);
       }
       await env.DB.prepare(
-        "INSERT INTO memory_settings (device_id, enabled) VALUES (?, ?) " +
+        "INSERT INTO jarvis_memory_settings (device_id, enabled) VALUES (?, ?) " +
         "ON CONFLICT(device_id) DO UPDATE SET enabled = excluded.enabled, " +
         "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
       ).bind(deviceId, body.enabled ? 1 : 0).run();
@@ -282,7 +282,7 @@ export async function handleMemoryRequest(
       }
 
       const settings = await env.DB.prepare(
-        "SELECT enabled FROM memory_settings WHERE device_id = ?"
+        "SELECT enabled FROM jarvis_memory_settings WHERE device_id = ?"
       ).bind(deviceId).first<{ enabled: number }>();
 
       if (settings?.enabled !== 1) {
@@ -374,7 +374,7 @@ async function handleMobileChatRequest(
     if (isValidDeviceId(body.deviceId)) {
       try {
         const settings = await env.DB.prepare(
-          "SELECT enabled FROM memory_settings WHERE device_id = ?"
+          "SELECT enabled FROM jarvis_memory_settings WHERE device_id = ?"
         ).bind(body.deviceId).first<{ enabled: number }>();
 
         if (settings?.enabled === 1) {
