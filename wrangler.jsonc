@@ -28,5 +28,15 @@
       "dataset": "jarvis_product_events"
     }
   ],
+  "ratelimits": [
+    {
+      "name": "ANALYTICS_RATE_LIMITER",
+      "namespace_id": "612062026",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    }
+  ],
   "upload_source_maps": true
 }
