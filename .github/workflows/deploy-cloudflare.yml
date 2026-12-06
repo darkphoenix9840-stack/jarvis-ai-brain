@@ -86,17 +86,17 @@ jobs:
 
           const initial = await call("get_settings");
           if (initial.status !== 200 || initial.data.enabled !== false) {
-            throw new Error("MEMORY_SMOKE_DEFAULT_CONSENT_FAILED");
+            throw new Error("MEMORY_SMOKE_DEFAULT_CONSENT_FAILED: " + JSON.stringify({ status: initial.status, body: initial.data }));
           }
           const savedWhileOff = await call("save", {
             key: "ci_smoke", value: "must-not-save", category: "ci"
           });
           if (savedWhileOff.status !== 403) {
-            throw new Error("MEMORY_SMOKE_OPT_IN_GATE_FAILED");
+            throw new Error("MEMORY_SMOKE_OPT_IN_GATE_FAILED: " + JSON.stringify({ status: savedWhileOff.status, body: savedWhileOff.data }));
           }
           const enabled = await call("set_enabled", { enabled: true });
           if (enabled.status !== 200 || enabled.data.enabled !== true) {
-            throw new Error("MEMORY_SMOKE_ENABLE_FAILED");
+            throw new Error("MEMORY_SMOKE_ENABLE_FAILED: " + JSON.stringify({ status: enabled.status, body: enabled.data }));
           }
           const saved = await call("save", {
             key: "ci_smoke", value: "temporary-validation", category: "ci"
