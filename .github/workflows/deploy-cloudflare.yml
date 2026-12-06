@@ -60,7 +60,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler d1 execute jarvis-memory --remote --file=migrations/0001_memory.sql --config wrangler.jsonc
-          npx wrangler d1 execute jarvis-memory --remote --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('memory_settings', 'user_memories') ORDER BY name;" --config wrangler.jsonc
+          npx wrangler d1 execute jarvis-memory --remote --command "PRAGMA table_info(memory_settings);" --config wrangler.jsonc
+          npx wrangler d1 execute jarvis-memory --remote --command "PRAGMA table_info(user_memories);" --config wrangler.jsonc
 
       - name: Deploy Worker
         env:
@@ -80,6 +81,7 @@ jobs:
       - name: Verify live D1 memory opt-in, save, list and clear
         env:
           JARVIS_MEMORY_URL: https://jarvis-ai-brain.dark-phoenix-9840.workers.dev/api/memory
+          JARVIS_OMA_TOKEN: ${{ secrets.JARVIS_OMA_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
           const endpoint = process.env.JARVIS_MEMORY_URL;
@@ -87,7 +89,10 @@ jobs:
           async function call(action, extra = {}) {
             const response = await fetch(endpoint, {
               method: "POST",
-              headers: { "content-type": "application/json" },
+              headers: {
+                "content-type": "application/json",
+                authorization: "Bearer " + process.env.JARVIS_OMA_TOKEN
+              },
               body: JSON.stringify({ action, deviceId, ...extra }),
               redirect: "error",
               signal: AbortSignal.timeout(20000)
@@ -98,7 +103,7 @@ jobs:
 
           const initial = await call("get_settings");
           if (initial.status !== 200 || initial.data.enabled !== false) {
-            throw new Error("MEMORY_SMOKE_DEFAULT_CONSENT_FAILED: " + JSON.stringify({ status: initial.status, body: initial.data }));
+            throw new Error("MEMORY_SMOKE_DEFAULT_CONSENT_FAILED: " + JSON.stringify({ status: initial.status, body: initial.data, diagnostic: initial.data.diagnostic ?? "not-provided" }));
           }
           const savedWhileOff = await call("save", {
             key: "ci_smoke", value: "must-not-save", category: "ci"
