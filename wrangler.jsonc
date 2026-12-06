@@ -38,18 +38,9 @@
     }
   ],
   "previews": {
-    "d1_databases": [
-      {
-        "binding": "DB",
-        "database_id": "0d10dfb6-34b9-4ff1-83de-105f688eaa99"
-      }
-    ],
-    "kv_namespaces": [
-      {
-        "binding": "JARVIS_MEMORY",
-        "id": "655d58f616bb4bc8bfe76d3d0a7f7b8f"
-      }
-    ]
+    "ai": {
+      "binding": "AI"
+    }
   },
   "upload_source_maps": true
 }
