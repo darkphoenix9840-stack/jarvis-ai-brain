@@ -47,15 +47,31 @@ export function validateAnalyticsEvent(value: unknown): {
 /**
  * Records allowlisted, opt-in product events only. Message text, identifiers,
  * account details, precise location, and arbitrary properties are never stored.
+ *
+ * The edge limiter is approximate and per Cloudflare location. It is an abuse
+ * deterrent, not a strict global quota; a shared mobile carrier IP can also
+ * group multiple users into the same bucket.
  */
 export async function handleAnalyticsEventRequest(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST") return json({ error: "Use POST request." }, 405);
+  if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
+    return json({ error: "Content-Type must be application/json." }, 415);
+  }
+
+  const clientIp = request.headers.get("CF-Connecting-IP")?.trim();
+  if (!clientIp) return json({ error: "Analytics ingestion is temporarily unavailable." }, 503);
+
+  try {
+    const rate = await env.ANALYTICS_RATE_LIMITER.limit({ key: clientIp });
+    if (!rate.success) return json({ error: "Too many analytics events. Try again later." }, 429);
+  } catch (error) {
+    console.error("JARVIS_ANALYTICS_RATE_LIMIT_ERROR:", error);
+    return json({ error: "Analytics ingestion is temporarily unavailable." }, 503);
+  }
+
   const declaredLength = Number(request.headers.get("Content-Length") ?? "0");
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
     return json({ error: "Request body is too large." }, 413);
-  }
-  if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
-    return json({ error: "Content-Type must be application/json." }, 415);
   }
 
   let raw: string;
