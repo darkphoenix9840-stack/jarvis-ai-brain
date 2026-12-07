@@ -324,7 +324,7 @@ export async function handleMemoryRequest(
 
     return json({ error: "Unknown memory action." }, 400);
   } catch (error) {
-    console.error("JARVIS_MEMORY_ERROR:", error);
+    console.error("JARVIS_MEMORY_ERROR");
     const auth = request.headers.get("authorization") ?? "";
     const diagnosticAuthorized = Boolean(env.JARVIS_OMA_TOKEN) &&
       auth === "Bearer " + env.JARVIS_OMA_TOKEN;
@@ -399,7 +399,7 @@ async function handleMobileChatRequest(
         }
       } catch (memoryError) {
         // Keep ordinary chat available if memory has not been migrated yet.
-        console.warn("JARVIS_MEMORY_READ_SKIPPED:", memoryError);
+        console.warn("JARVIS_MEMORY_READ_SKIPPED");
       }
     }
 
@@ -525,7 +525,7 @@ async function handleMobileChatRequest(
           console.warn("JARVIS_LANGUAGE_REPAIR_NOT_ACCEPTED");
         }
       } catch (repairError) {
-        console.error("JARVIS_LANGUAGE_REPAIR_ERROR:", repairError);
+        console.error("JARVIS_LANGUAGE_REPAIR_ERROR");
       }
     }
 
@@ -541,7 +541,7 @@ async function handleMobileChatRequest(
     return json({ reply: finalReply });
 
   } catch (error) {
-    console.error("Mobile chat error:", error);
+    console.error("JARVIS_MOBILE_CHAT_ERROR");
 
     return json({
       error: "Could not process your message. Please try again.",
@@ -594,7 +594,7 @@ async function handleBrowserChatRequest(
     });
 
   } catch (error) {
-    console.error("Browser chat error:", error);
+    console.error("JARVIS_BROWSER_CHAT_ERROR");
 
     return json({
       error: "Failed to process chat request.",
