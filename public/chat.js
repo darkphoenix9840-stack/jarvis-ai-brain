@@ -132,7 +132,7 @@ async function sendMessage() {
 							flushAssistantText();
 						}
 					} catch (e) {
-						console.error("Error parsing SSE data as JSON:", e, data);
+						console.error("SSE_PARSE_ERROR");
 					}
 				}
 				break;
@@ -165,7 +165,7 @@ async function sendMessage() {
 						flushAssistantText();
 					}
 				} catch (e) {
-					console.error("Error parsing SSE data as JSON:", e, data);
+					console.error("SSE_PARSE_ERROR");
 				}
 			}
 			if (sawDone) {
@@ -178,7 +178,7 @@ async function sendMessage() {
 			chatHistory.push({ role: "assistant", content: responseText });
 		}
 	} catch (error) {
-		console.error("Error:", error);
+		console.error("CHAT_REQUEST_ERROR");
 		addMessageToChat(
 			"assistant",
 			"Sorry, there was an error processing your request.",

@@ -378,7 +378,7 @@ export async function handleOmaChatRequest(request: Request, env: Env): Promise<
     console.log("JARVIS_OMA_LATENCY_MS:", Date.now() - startedAt);
     return json(response);
   } catch (error) {
-    console.error("JARVIS_OMA_MODEL_ERROR:", error);
+    console.error("JARVIS_OMA_MODEL_ERROR");
     return json({ error: "OMA model request failed." }, 502);
   }
 }
