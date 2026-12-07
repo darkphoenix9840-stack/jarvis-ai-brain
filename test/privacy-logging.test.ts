@@ -26,6 +26,23 @@ describe("mobile chat privacy logging", () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain(reply);
   });
 
+  it("does not expose provider exception details in error logs", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const AI = { run: vi.fn(async () => { throw new Error("PRIVATE_PROVIDER_EXCEPTION_SENTINEL"); }) };
+    const response = await worker.fetch(
+      new Request("https://worker.example/api/mobile-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Explain how rainbows form." }),
+      }),
+      { AI } as never,
+      {} as never,
+    );
+
+    expect(response.status).toBe(502);
+    expect(JSON.stringify(error.mock.calls)).not.toContain("PRIVATE_PROVIDER_EXCEPTION_SENTINEL");
+  });
+
   it("does not dump an empty model result into error logs", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const AI = { run: vi.fn(async () => ({ response: "" })) };
