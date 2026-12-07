@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleAnalyticsEventRequest, validateAnalyticsEvent } from "../src/analytics";
+
+afterEach(() => vi.restoreAllMocks());
 
 const validEvent = {
   event: "voice_mode_started",
@@ -56,6 +58,38 @@ describe("analytics event endpoint", () => {
       doubles: [1, 0],
       indexes: ["voice_mode_started"],
     });
+  });
+
+  it("redacts rate limiter exception details from logs", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const request = new Request("https://example.workers.dev/api/analytics/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.13" },
+      body: JSON.stringify(validEvent),
+    });
+    const response = await handleAnalyticsEventRequest(request, {
+      ANALYTICS: { writeDataPoint: vi.fn() },
+      ANALYTICS_RATE_LIMITER: { limit: vi.fn(async () => { throw new Error("PRIVATE_RATE_LIMIT_SENTINEL"); }) },
+    } as never);
+    expect(response.status).toBe(503);
+    expect(error).toHaveBeenCalledWith("JARVIS_ANALYTICS_RATE_LIMIT_ERROR");
+    expect(JSON.stringify(error.mock.calls)).not.toContain("PRIVATE_RATE_LIMIT_SENTINEL");
+  });
+
+  it("redacts analytics write exception details from logs", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const request = new Request("https://example.workers.dev/api/analytics/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.14" },
+      body: JSON.stringify(validEvent),
+    });
+    const response = await handleAnalyticsEventRequest(request, {
+      ANALYTICS: { writeDataPoint: () => { throw new Error("PRIVATE_ANALYTICS_WRITE_SENTINEL"); } },
+      ANALYTICS_RATE_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) },
+    } as never);
+    expect(response.status).toBe(503);
+    expect(error).toHaveBeenCalledWith("JARVIS_ANALYTICS_WRITE_ERROR");
+    expect(JSON.stringify(error.mock.calls)).not.toContain("PRIVATE_ANALYTICS_WRITE_SENTINEL");
   });
 
   it("rejects over-limit events before writing", async () => {
