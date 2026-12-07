@@ -65,7 +65,7 @@ export async function handleAnalyticsEventRequest(request: Request, env: Env): P
     const rate = await env.ANALYTICS_RATE_LIMITER.limit({ key: clientIp });
     if (!rate.success) return json({ error: "Too many analytics events. Try again later." }, 429);
   } catch (error) {
-    console.error("JARVIS_ANALYTICS_RATE_LIMIT_ERROR:", error);
+    console.error("JARVIS_ANALYTICS_RATE_LIMIT_ERROR");
     return json({ error: "Analytics ingestion is temporarily unavailable." }, 503);
   }
 
@@ -101,7 +101,7 @@ export async function handleAnalyticsEventRequest(request: Request, env: Env): P
     });
     return json({ accepted: true }, 202);
   } catch (error) {
-    console.error("JARVIS_ANALYTICS_WRITE_ERROR:", error);
+    console.error("JARVIS_ANALYTICS_WRITE_ERROR");
     return json({ error: "Analytics is temporarily unavailable." }, 503);
   }
 }
