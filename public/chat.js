@@ -165,7 +165,7 @@ async function sendMessage() {
 						flushAssistantText();
 					}
 				} catch (e) {
-					console.error("Error parsing SSE data as JSON:", e, data);
+					console.error("SSE_PARSE_ERROR");
 				}
 			}
 			if (sawDone) {
