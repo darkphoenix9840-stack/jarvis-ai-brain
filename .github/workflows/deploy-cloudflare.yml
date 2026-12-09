@@ -2,8 +2,12 @@ name: Deploy JARVIS AI Brain to Cloudflare
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      confirm_production:
+        description: "I approve the production Worker deployment and remote D1 migration"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,6 +18,7 @@ concurrency:
 
 jobs:
   validate-and-deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_production == true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
