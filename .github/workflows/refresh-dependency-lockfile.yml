@@ -37,12 +37,21 @@ jobs:
           const fs = require("node:fs");
           const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
           pkg.packageManager = "npm@12.2.3";
-          pkg.devDependencies["@vitest/runner"] = "4.1.11";
-          pkg.devDependencies["@vitest/snapshot"] = "4.1.11";
-          pkg.devDependencies.vitest = "4.1.11";
+          pkg.devDependencies["@vitest/runner"] = "4.1.12";
+          pkg.devDependencies["@vitest/snapshot"] = "4.1.12";
+          pkg.devDependencies.vitest = "4.1.12";
+          pkg.overrides = {
+            ...(pkg.overrides || {}),
+            "@vitest/mocker": "4.1.12",
+            "sharp": "0.35.5",
+            "undici": "7.30.4",
+            "ws": "8.23.0",
+            "zod": "4.6.6"
+          };
           fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
           NODE
           corepack npm --version
+          corepack npm install --package-lock-only --ignore-scripts
           corepack npm update --package-lock-only --ignore-scripts
 
       - name: Install the regenerated lockfile
