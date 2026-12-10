@@ -31,19 +31,28 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Update vulnerable Vitest pins and refresh compatible transitive lock entries
+      - name: Set patched direct pins and package-manager version
         run: |
-          npm install --package-lock-only --ignore-scripts --save-exact --save-dev vitest@4.1.11 @vitest/runner@4.1.11 @vitest/snapshot@4.1.11
-          npm update --package-lock-only --ignore-scripts
+          node <<'NODE'
+          const fs = require("node:fs");
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          pkg.packageManager = "npm@12.2.3";
+          pkg.devDependencies["@vitest/runner"] = "4.1.11";
+          pkg.devDependencies["@vitest/snapshot"] = "4.1.11";
+          pkg.devDependencies.vitest = "4.1.11";
+          fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\\n");
+          NODE
+          corepack npm --version
+          corepack npm update --package-lock-only --ignore-scripts
 
       - name: Install the regenerated lockfile
-        run: npm ci
+        run: corepack npm ci
 
       - name: Run TypeScript and Worker dry-run checks
-        run: npm run check
+        run: corepack npm run check
 
       - name: Run Worker unit tests
-        run: npm test -- --run
+        run: corepack npm test -- --run
 
       - name: Scan regenerated manifests and lockfiles
         uses: google/osv-scanner-action/osv-scanner-action@40a8940a65eab1544a6af759e43d936201a131a2 # v2.0.3
