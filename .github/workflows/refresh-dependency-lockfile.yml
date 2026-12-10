@@ -40,7 +40,7 @@ jobs:
           pkg.devDependencies["@vitest/runner"] = "4.1.11";
           pkg.devDependencies["@vitest/snapshot"] = "4.1.11";
           pkg.devDependencies.vitest = "4.1.11";
-          fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\\n");
+          fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
           NODE
           corepack npm --version
           corepack npm update --package-lock-only --ignore-scripts
