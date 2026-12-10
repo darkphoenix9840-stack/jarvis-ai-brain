@@ -1,0 +1,73 @@
+name: Refresh AI Brain dependency lockfile
+
+on:
+  push:
+    branches:
+      - automation/free-toolchain-integration-20261208
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependency-lock-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out trusted default branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Update vulnerable Vitest pins and refresh compatible transitive lock entries
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-exact --save-dev vitest@4.1.11 @vitest/runner@4.1.11 @vitest/snapshot@4.1.11
+          npm update --package-lock-only --ignore-scripts
+
+      - name: Install the regenerated lockfile
+        run: npm ci
+
+      - name: Run TypeScript and Worker dry-run checks
+        run: npm run check
+
+      - name: Run Worker unit tests
+        run: npm test -- --run
+
+      - name: Scan regenerated manifests and lockfiles
+        uses: google/osv-scanner-action/osv-scanner-action@40a8940a65eab1544a6af759e43d936201a131a2 # v2.0.3
+        with:
+          scan-args: |-
+            --recursive
+            .
+
+      - name: Open a review-only dependency refresh PR
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          branch: automation/ai-brain-dependency-refresh
+          delete-branch: true
+          add-paths: |
+            package.json
+            package-lock.json
+          commit-message: "fix(deps): refresh vulnerable AI Brain dependencies"
+          title: "fix(deps): refresh AI Brain dependency lockfile"
+          body: |
+            ## Summary
+            - Upgrade the pinned Vitest packages to a patched release.
+            - Regenerate the npm lockfile using npm's resolver and update compatible transitive dependencies.
+            - Run npm ci, TypeScript, Wrangler dry-run, Vitest, and OSV checks before opening this PR.
+
+            This is a review-only dependency PR. It does not deploy production or change secrets.
